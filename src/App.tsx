@@ -85,6 +85,7 @@ export function App() {
       <div className="ambient-blob blob-1" aria-hidden="true" />
       <div className="ambient-blob blob-2" aria-hidden="true" />
       <div className="ambient-blob blob-3" aria-hidden="true" />
+      <div className="ambient-blob blob-4" aria-hidden="true" />
 
       <TopNav
         onOpenScheduleExport={() => setScheduleExportOpen(true)}

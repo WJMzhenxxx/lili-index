@@ -174,14 +174,30 @@ function drawScheduleCardOnCanvas(
   h: number
 ) {
   ctx.save();
-  ctx.shadowColor = 'rgba(138, 102, 112, 0.08)';
-  ctx.shadowBlur = 20;
-  ctx.shadowOffsetY = 8;
-  roundRectPath(ctx, x, y, w, h, 22);
-  ctx.fillStyle = day.isRest ? '#EDF6F2' : '#FFFFFF';
+  ctx.shadowColor = 'rgba(132, 88, 104, 0.10)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 9;
+  roundRectPath(ctx, x, y, w, h, 24);
+  const grad = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
+  if (day.isRest) {
+    grad.addColorStop(0, 'rgba(235, 250, 244, 0.92)');
+    grad.addColorStop(1, 'rgba(222, 243, 236, 0.78)');
+  } else {
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+    grad.addColorStop(1, 'rgba(255, 248, 250, 0.76)');
+  }
+  ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = day.isRest ? '#D4E8E0' : '#EFE2E6';
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  // Inner specular top highlight rim
+  ctx.save();
+  roundRectPath(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 22.5);
+  ctx.strokeStyle = day.isRest ? 'rgba(182, 220, 207, 0.42)' : 'rgba(232, 206, 215, 0.45)';
+  ctx.lineWidth = 1;
   ctx.stroke();
   ctx.restore();
 
