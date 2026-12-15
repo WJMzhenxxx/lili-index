@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { preloadAssets } from '../assetsMap';
+import { ScheduleExportModal } from '../components/ScheduleExportModal';
+import { SongExportModal } from '../components/SongExportModal';
 import type { ScheduleData, ScheduleDay, SongData, SongItem } from '../types';
-import { downloadJson } from '../utils/helpers';
+import { downloadJson, filterSongs } from '../utils/helpers';
 import { GitHubPublishModal } from './GitHubPublishModal';
 import { DayEditModal, ScheduleEditPanel } from './ScheduleEditor';
 import {
@@ -33,6 +36,8 @@ export function useAdminEdition({
   initialSchedule,
   initialSongs,
   activeCategory,
+  starOnly,
+  searchQuery,
   onResetCategoryFilter,
   onToast,
 }: UseAdminEditionParams): AdminEditionResult {
@@ -76,9 +81,20 @@ export function useAdminEdition({
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [scheduleExportOpen, setScheduleExportOpen] = useState(false);
+  const [songExportOpen, setSongExportOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pendingImportRef = useRef<'schedule' | 'songs' | null>(null);
+
+  useEffect(() => {
+    void preloadAssets();
+  }, []);
+
+  const filteredSongs = useMemo(
+    () => filterSongs(songData, activeCategory, starOnly, searchQuery),
+    [songData, activeCategory, starOnly, searchQuery]
+  );
 
   // Auto-save drafts locally
   useEffect(() => {
@@ -360,38 +376,65 @@ export function useAdminEdition({
   };
 
   const navSlot = (
-    <button
-      type="button"
-      className="btn btn-publish btn-sm"
-      onClick={() => setPublishModalOpen(true)}
-    >
-      {hasDirty && <span className="dirty-dot" title="有未发布的本地修改" />}
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-        <path d="M12 19V5" />
-        <polyline points="5 12 12 5 19 12" />
-      </svg>
-      {hasDirty ? '发布更新' : '发布到 GitHub'}
-    </button>
+    <>
+      <button
+        type="button"
+        className="btn btn-publish btn-sm"
+        onClick={() => setPublishModalOpen(true)}
+      >
+        {hasDirty && <span className="dirty-dot" title="有未发布的本地修改" />}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+          <path d="M12 19V5" />
+          <polyline points="5 12 12 5 19 12" />
+        </svg>
+        {hasDirty ? '发布更新' : '发布到 GitHub'}
+      </button>
+      <button
+        type="button"
+        className="btn btn-mint btn-sm hide-sm"
+        onClick={() => setScheduleExportOpen(true)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="4" width="18" height="18" rx="3" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+        导出周表图
+      </button>
+    </>
   );
 
   const scheduleActionsSlot = (
-    <button
-      type="button"
-      className={`btn btn-soft${isEditingSchedule ? ' active-toggle' : ''}`}
-      onClick={() => setIsEditingSchedule((v) => !v)}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        {isEditingSchedule ? (
-          <polyline points="20 6 9 17 4 12" />
-        ) : (
-          <>
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-          </>
-        )}
-      </svg>
-      {isEditingSchedule ? '完成周表编辑' : '编辑周表'}
-    </button>
+    <>
+      <button
+        type="button"
+        className={`btn btn-soft${isEditingSchedule ? ' active-toggle' : ''}`}
+        onClick={() => setIsEditingSchedule((v) => !v)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          {isEditingSchedule ? (
+            <polyline points="20 6 9 17 4 12" />
+          ) : (
+            <>
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+            </>
+          )}
+        </svg>
+        {isEditingSchedule ? '完成周表编辑' : '编辑周表'}
+      </button>
+      <button
+        type="button"
+        className="btn btn-rose"
+        onClick={() => setScheduleExportOpen(true)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        导出周表图
+      </button>
+    </>
   );
 
   const schedulePanelSlot = isEditingSchedule ? (
@@ -412,23 +455,37 @@ export function useAdminEdition({
   ) : null;
 
   const songActionsSlot = (
-    <button
-      type="button"
-      className={`btn btn-soft${isEditingSongs ? ' active-toggle' : ''}`}
-      onClick={() => setIsEditingSongs((v) => !v)}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        {isEditingSongs ? (
-          <polyline points="20 6 9 17 4 12" />
-        ) : (
-          <>
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-          </>
-        )}
-      </svg>
-      {isEditingSongs ? '完成歌单编辑' : '编辑歌单'}
-    </button>
+    <>
+      <button
+        type="button"
+        className={`btn btn-soft${isEditingSongs ? ' active-toggle' : ''}`}
+        onClick={() => setIsEditingSongs((v) => !v)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          {isEditingSongs ? (
+            <polyline points="20 6 9 17 4 12" />
+          ) : (
+            <>
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+            </>
+          )}
+        </svg>
+        {isEditingSongs ? '完成歌单编辑' : '编辑歌单'}
+      </button>
+      <button
+        type="button"
+        className="btn btn-rose"
+        onClick={() => setSongExportOpen(true)}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        导出歌单图
+      </button>
+    </>
   );
 
   const songToolbarSlot = isEditingSongs ? (
@@ -550,6 +607,21 @@ export function useAdminEdition({
           setBaselineSongs(structuredClone(publishedSongs));
         }}
         onClose={() => setPublishModalOpen(false)}
+        onToast={onToast}
+      />
+
+      <ScheduleExportModal
+        open={scheduleExportOpen}
+        schedule={schedule}
+        onClose={() => setScheduleExportOpen(false)}
+        onToast={onToast}
+      />
+
+      <SongExportModal
+        open={songExportOpen}
+        songData={songData}
+        filteredSongs={filteredSongs}
+        onClose={() => setSongExportOpen(false)}
         onToast={onToast}
       />
     </>

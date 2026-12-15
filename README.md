@@ -2,8 +2,8 @@
 
 基于 React + TypeScript + Vite 构建的双版静态主页：
 
-- **`dist/public`（观众公开版）**：纯只读展示 + 歌单实时检索 + 盲盒点歌 + 高清周表/歌单海报导出。构建期通过 `@admin` 别名裁剪，**完全不含任何编辑界面或 GitHub 推送代码**，由 GitHub Actions 自动部署到 GitHub Pages。
-- **`dist/private`（主播工作台版）**：打包为可双击离线打开的单文件 HTML，包含完整周表/歌单编辑器，并支持通过主播本人的 GitHub Fine-grained PAT **一键拉取最新配置 / 单次原子 Commit 推送更新 `data/*.json`**，自动触发 GitHub Actions 发布新版公开主页。
+- **`dist/public`（观众公开版）**：纯只读展示 + 歌单实时检索 + 盲盒点歌 + 一键复制点歌弹幕。构建期通过 `@admin` 别名裁剪，**完全不含任何编辑界面、海报导出器或 GitHub 推送代码**，由 GitHub Actions 自动部署到 GitHub Pages。
+- **`dist/private`（主播工作台版）**：打包为可双击离线打开的单文件 HTML，包含完整周表/歌单编辑器、高清周表图与歌单图导出器，并支持通过主播本人的 GitHub Fine-grained PAT **一键拉取最新配置 / 单次原子 Commit 推送更新 `data/*.json`**，自动触发 GitHub Actions 发布新版公开主页。
 
 ## 目录结构
 

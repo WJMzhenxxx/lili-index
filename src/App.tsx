@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useAdminEdition } from '@admin';
 import initialScheduleJson from '../data/schedule.json';
 import initialSongsJson from '../data/songs.json';
-import { preloadAssets } from './assetsMap';
 import { GiftsSection } from './components/GiftsSection';
 import { ProfileSection } from './components/ProfileSection';
-import { ScheduleExportModal } from './components/ScheduleExportModal';
 import { ScheduleSection } from './components/ScheduleSection';
-import { SongExportModal } from './components/SongExportModal';
 import { SongListSection } from './components/SongListSection';
 import { ToastHost, type ToastMessage } from './components/ToastHost';
 import { TopNav } from './components/TopNav';
@@ -22,8 +19,6 @@ export function App() {
   const [starOnly, setStarOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [randomSong, setRandomSong] = useState<SongItem | null>(null);
-  const [scheduleExportOpen, setScheduleExportOpen] = useState(false);
-  const [songExportOpen, setSongExportOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const pushToast = useCallback((text: string) => {
@@ -42,13 +37,11 @@ export function App() {
     initialSchedule: INITIAL_SCHEDULE,
     initialSongs: INITIAL_SONGS,
     activeCategory,
+    starOnly,
+    searchQuery,
     onResetCategoryFilter: resetCategoryFilter,
     onToast: pushToast,
   });
-
-  useEffect(() => {
-    void preloadAssets();
-  }, []);
 
   const filteredSongs = useMemo(
     () => filterSongs(admin.songData, activeCategory, starOnly, searchQuery),
@@ -88,7 +81,6 @@ export function App() {
       <div className="ambient-blob blob-4" aria-hidden="true" />
 
       <TopNav
-        onOpenScheduleExport={() => setScheduleExportOpen(true)}
         onPickRandomSong={() => pickRandomSong(true)}
         adminNavSlot={admin.navSlot}
       />
@@ -98,7 +90,6 @@ export function App() {
 
         <ScheduleSection
           schedule={admin.schedule}
-          onOpenExport={() => setScheduleExportOpen(true)}
           canEdit={admin.canEditSchedule}
           isEditing={admin.isEditingSchedule}
           onDayClick={admin.onDayClick}
@@ -116,7 +107,6 @@ export function App() {
           onChangeSearch={setSearchQuery}
           randomSong={randomSong}
           onPickRandom={() => pickRandomSong(false)}
-          onOpenExport={() => setSongExportOpen(true)}
           onToast={pushToast}
           isEditing={admin.isEditingSongs}
           onEditSongClick={admin.onEditSongClick}
@@ -141,21 +131,6 @@ export function App() {
           </button>
         </div>
       </footer>
-
-      <ScheduleExportModal
-        open={scheduleExportOpen}
-        schedule={admin.schedule}
-        onClose={() => setScheduleExportOpen(false)}
-        onToast={pushToast}
-      />
-
-      <SongExportModal
-        open={songExportOpen}
-        songData={admin.songData}
-        filteredSongs={filteredSongs}
-        onClose={() => setSongExportOpen(false)}
-        onToast={pushToast}
-      />
 
       {admin.modals}
 

@@ -5,6 +5,8 @@ export interface UseAdminEditionParams {
   initialSchedule: ScheduleData;
   initialSongs: SongData;
   activeCategory: string;
+  starOnly: boolean;
+  searchQuery: string;
   onResetCategoryFilter: () => void;
   onToast: (msg: string) => void;
 }
