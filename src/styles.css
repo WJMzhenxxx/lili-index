@@ -1877,6 +1877,59 @@ section {
   padding-top: 4px;
 }
 
+.gift-visual-item.gift-editable {
+  cursor: pointer;
+  padding: 12px 8px;
+  border-radius: 20px;
+  border: 1.5px dashed rgba(196, 136, 156, 0.48);
+  background: rgba(255, 255, 255, 0.36);
+  transition: all 0.24s var(--ease-spring);
+}
+
+.gift-visual-item.gift-editable:hover {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: var(--rose);
+}
+
+.gift-tier-editable {
+  cursor: pointer;
+  border: 1.5px dashed rgba(196, 136, 156, 0.45) !important;
+  transition: all 0.22s var(--ease-spring);
+}
+
+.gift-tier-editable:hover {
+  transform: translateY(-2px);
+  border-color: var(--rose) !important;
+}
+
+.gift-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.gift-img-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+}
+
+.gift-img-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(132, 88, 104, 0.14);
+  background: #fff;
+  flex-shrink: 0;
+}
+
 /* ================= FOOTER ================= */
 footer {
   max-width: 1172px;

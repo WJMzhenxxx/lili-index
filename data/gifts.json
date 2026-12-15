@@ -1,0 +1,65 @@
+{
+  "kicker": "GIFT COLLECTION · 当月限定",
+  "title": "航海回馈",
+  "badgeText": "蔷薇小狐狸 · 里莎织",
+  "showcaseKicker": "GIFT COLLECTION",
+  "quote": "把这一程的喜欢，做成可以收藏的礼物",
+  "checklistTitle": "航海礼物清单",
+  "thanks": "感谢每一次停靠与同行",
+  "showcase": [
+    {
+      "id": "g_1",
+      "frame": "circle",
+      "image": "badge",
+      "pill": "当月舰长礼物 · 吧唧",
+      "pillTone": "p1",
+      "desc": "吧唧 + 点歌月卡"
+    },
+    {
+      "id": "g_2",
+      "frame": "polaroid",
+      "image": "bedroom",
+      "pill": "二十舰追加 · 色纸",
+      "pillTone": "p2",
+      "desc": "卧床插画 · 方形色纸"
+    },
+    {
+      "id": "g_3",
+      "frame": "keychain",
+      "image": "chibi",
+      "pill": "三十舰长追加 · 亚克力钥匙扣",
+      "pillTone": "p3",
+      "desc": "透明亚克力 · 金属挂环"
+    }
+  ],
+  "tiers": [
+    {
+      "id": "t_1",
+      "num": "01",
+      "title": "当月舰长礼物",
+      "desc": "吧唧 + 点歌月卡",
+      "style": "rose"
+    },
+    {
+      "id": "t_2",
+      "num": "02",
+      "title": "二十舰追加",
+      "desc": "色纸（卧床插画 · 方形色纸）",
+      "style": "default"
+    },
+    {
+      "id": "t_3",
+      "num": "03",
+      "title": "三十舰长追加",
+      "desc": "亚克力钥匙扣（透明亚克力 · 金属挂环）",
+      "style": "default"
+    },
+    {
+      "id": "t_4",
+      "num": "04",
+      "title": "提督礼",
+      "desc": "舰长礼 ALL IN\n+ 定制投稿\n+ 神秘礼物",
+      "style": "mint"
+    }
+  ]
+}

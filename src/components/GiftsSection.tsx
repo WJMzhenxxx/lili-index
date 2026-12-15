@@ -1,55 +1,120 @@
-import { ASSET_URLS } from '../assetsMap';
+import type { ReactNode } from 'react';
+import { ASSET_URLS, type AssetKey } from '../assetsMap';
+import type { GiftsData, GiftShowcaseItem, GiftTierItem } from '../types';
 
-export function GiftsSection() {
+export function resolveGiftImage(image: string): string {
+  if (image in ASSET_URLS) {
+    return ASSET_URLS[image as AssetKey];
+  }
+  return image || ASSET_URLS.badge;
+}
+
+interface GiftsSectionProps {
+  gifts: GiftsData;
+  canEdit?: boolean;
+  isEditing?: boolean;
+  onEditShowcase?: (item: GiftShowcaseItem) => void;
+  onEditTier?: (item: GiftTierItem) => void;
+  adminActionsSlot?: ReactNode;
+  adminPanelSlot?: ReactNode;
+  renderShowcaseActions?: (item: GiftShowcaseItem, index: number) => ReactNode;
+  renderTierActions?: (item: GiftTierItem, index: number) => ReactNode;
+}
+
+export function GiftsSection({
+  gifts,
+  canEdit = false,
+  isEditing = false,
+  onEditShowcase,
+  onEditTier,
+  adminActionsSlot,
+  adminPanelSlot,
+  renderShowcaseActions,
+  renderTierActions,
+}: GiftsSectionProps) {
+  const frameClassMap = {
+    circle: 'gift-art-circle',
+    polaroid: 'gift-art-polaroid',
+    keychain: 'gift-art-keychain',
+  } as const;
+
+  const tierClassMap = {
+    rose: 'gift-tier tier-rose',
+    default: 'gift-tier',
+    mint: 'gift-tier tier-mint',
+  } as const;
+
+  const tierNumClassMap = {
+    rose: 'tier-num n1',
+    default: 'tier-num n2',
+    mint: 'tier-num n4',
+  } as const;
+
   return (
     <section id="gifts">
       <div className="section-head">
         <div className="section-title-group">
-          <span className="section-kicker">GIFT COLLECTION · 当月限定</span>
+          <span className="section-kicker">{gifts.kicker || 'GIFT COLLECTION · 当月限定'}</span>
           <h2 className="section-title">
             <span className="title-bar" />
-            航海回馈
+            {gifts.title || '航海回馈'}
           </h2>
         </div>
         <div className="section-actions">
-          <span className="tag-pill tag-special" style={{ padding: '6px 16px', fontSize: 13 }}>
-            蔷薇小狐狸 · 里莎织
-          </span>
+          {adminActionsSlot}
+          {gifts.badgeText && (
+            <span className="tag-pill tag-special" style={{ padding: '6px 16px', fontSize: 13 }}>
+              {gifts.badgeText}
+            </span>
+          )}
         </div>
       </div>
 
+      {adminPanelSlot}
+
       <div className="gifts-layout">
         <div className="gifts-showcase">
-          <div className="gifts-showcase-kicker">GIFT COLLECTION</div>
-          <div className="gifts-items">
-            <div className="gift-visual-item">
-              <div className="gift-art-circle">
-                <img src={ASSET_URLS.badge} alt="当月舰长礼物 吧唧" />
+          <div className="gifts-showcase-kicker">{gifts.showcaseKicker || 'GIFT COLLECTION'}</div>
+          <div
+            className="gifts-items"
+            style={{
+              gridTemplateColumns:
+                gifts.showcase.length <= 2
+                  ? `repeat(${Math.max(1, gifts.showcase.length)}, 1fr)`
+                  : 'repeat(3, 1fr)',
+            }}
+          >
+            {gifts.showcase.map((item, idx) => (
+              <div
+                key={item.id}
+                className={`gift-visual-item${canEdit && isEditing ? ' gift-editable' : ''}`}
+                onClick={
+                  canEdit && isEditing && onEditShowcase ? () => onEditShowcase(item) : undefined
+                }
+                title={canEdit && isEditing ? '点击编辑该展示礼物' : undefined}
+              >
+                <div className={frameClassMap[item.frame] || 'gift-art-circle'}>
+                  <img src={resolveGiftImage(item.image)} alt={item.pill} />
+                </div>
+                <span className={`gift-pill ${item.pillTone || 'p1'}`}>{item.pill}</span>
+                <span className="gift-desc">{item.desc}</span>
+                {isEditing && renderShowcaseActions && (
+                  <div
+                    className="gift-inline-actions"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {renderShowcaseActions(item, idx)}
+                  </div>
+                )}
               </div>
-              <span className="gift-pill p1">当月舰长礼物 · 吧唧</span>
-              <span className="gift-desc">吧唧 + 点歌月卡</span>
-            </div>
-            <div className="gift-visual-item">
-              <div className="gift-art-polaroid">
-                <img src={ASSET_URLS.bedroom} alt="二十舰追加 色纸" />
-              </div>
-              <span className="gift-pill p2">二十舰追加 · 色纸</span>
-              <span className="gift-desc">卧床插画 · 方形色纸</span>
-            </div>
-            <div className="gift-visual-item">
-              <div className="gift-art-keychain">
-                <img src={ASSET_URLS.chibi} alt="三十舰长追加 亚克力钥匙扣" />
-              </div>
-              <span className="gift-pill p3">三十舰长追加 · 亚克力钥匙扣</span>
-              <span className="gift-desc">透明亚克力 · 金属挂环</span>
-            </div>
+            ))}
           </div>
-          <div className="gifts-quote">把这一程的喜欢，做成可以收藏的礼物</div>
+          <div className="gifts-quote">{gifts.quote}</div>
         </div>
 
         <div className="gifts-checklist">
           <div className="gifts-checklist-head">
-            <span>航海礼物清单</span>
+            <span>{gifts.checklistTitle || '航海礼物清单'}</span>
             <svg
               width="20"
               height="20"
@@ -66,43 +131,44 @@ export function GiftsSection() {
             </svg>
           </div>
 
-          <div className="gift-tier tier-rose">
-            <span className="tier-num n1">01</span>
-            <div className="tier-info">
-              <h4>当月舰长礼物</h4>
-              <p>吧唧 + 点歌月卡</p>
-            </div>
-          </div>
+          {gifts.tiers.map((tier, idx) => {
+            const lines = (tier.desc || '').split(/\r?\n/);
+            return (
+              <div
+                key={tier.id}
+                className={`${tierClassMap[tier.style] || 'gift-tier'}${
+                  canEdit && isEditing ? ' gift-tier-editable' : ''
+                }`}
+                onClick={canEdit && isEditing && onEditTier ? () => onEditTier(tier) : undefined}
+                title={canEdit && isEditing ? '点击编辑该档位内容' : undefined}
+              >
+                <span className={tierNumClassMap[tier.style] || 'tier-num n2'}>
+                  {tier.num || String(idx + 1).padStart(2, '0')}
+                </span>
+                <div className="tier-info" style={{ flex: 1 }}>
+                  <h4>{tier.title}</h4>
+                  <p>
+                    {lines.map((line, li) => (
+                      <span key={li}>
+                        {li > 0 && <br />}
+                        {line}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+                {isEditing && renderTierActions && (
+                  <div
+                    className="gift-inline-actions"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {renderTierActions(tier, idx)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
-          <div className="gift-tier">
-            <span className="tier-num n2">02</span>
-            <div className="tier-info">
-              <h4>二十舰追加</h4>
-              <p>色纸（卧床插画 · 方形色纸）</p>
-            </div>
-          </div>
-
-          <div className="gift-tier">
-            <span className="tier-num n3">03</span>
-            <div className="tier-info">
-              <h4>三十舰长追加</h4>
-              <p>亚克力钥匙扣（透明亚克力 · 金属挂环）</p>
-            </div>
-          </div>
-
-          <div className="gift-tier tier-mint">
-            <span className="tier-num n4">04</span>
-            <div className="tier-info">
-              <h4>提督礼</h4>
-              <p>
-                舰长礼 ALL IN
-                <br />+ 定制投稿
-                <br />+ 神秘礼物
-              </p>
-            </div>
-          </div>
-
-          <div className="gifts-thanks">感谢每一次停靠与同行</div>
+          <div className="gifts-thanks">{gifts.thanks}</div>
         </div>
       </div>
     </section>

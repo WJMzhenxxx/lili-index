@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useAdminEdition } from '@admin';
+import initialGiftsJson from '../data/gifts.json';
 import initialScheduleJson from '../data/schedule.json';
 import initialSongsJson from '../data/songs.json';
 import { GiftsSection } from './components/GiftsSection';
@@ -8,11 +9,12 @@ import { ScheduleSection } from './components/ScheduleSection';
 import { SongListSection } from './components/SongListSection';
 import { ToastHost, type ToastMessage } from './components/ToastHost';
 import { TopNav } from './components/TopNav';
-import type { ScheduleData, SongData, SongItem } from './types';
+import type { GiftsData, ScheduleData, SongData, SongItem } from './types';
 import { filterSongs } from './utils/helpers';
 
 const INITIAL_SCHEDULE = initialScheduleJson as ScheduleData;
 const INITIAL_SONGS = initialSongsJson as SongData;
+const INITIAL_GIFTS = initialGiftsJson as GiftsData;
 
 export function App() {
   const [activeCategory, setActiveCategory] = useState('ALL');
@@ -36,6 +38,7 @@ export function App() {
   const admin = useAdminEdition({
     initialSchedule: INITIAL_SCHEDULE,
     initialSongs: INITIAL_SONGS,
+    initialGifts: INITIAL_GIFTS,
     activeCategory,
     starOnly,
     searchQuery,
@@ -115,7 +118,17 @@ export function App() {
           renderSongItemActions={admin.renderSongItemActions}
         />
 
-        <GiftsSection />
+        <GiftsSection
+          gifts={admin.gifts}
+          canEdit={admin.canEditGifts}
+          isEditing={admin.isEditingGifts}
+          onEditShowcase={admin.onEditGiftShowcase}
+          onEditTier={admin.onEditGiftTier}
+          adminActionsSlot={admin.giftsActionsSlot}
+          adminPanelSlot={admin.giftsPanelSlot}
+          renderShowcaseActions={admin.renderGiftShowcaseActions}
+          renderTierActions={admin.renderGiftTierActions}
+        />
       </main>
 
       <footer>

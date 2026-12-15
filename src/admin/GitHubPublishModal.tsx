@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ScheduleData, SongData } from '../types';
+import type { GiftsData, ScheduleData, SongData } from '../types';
 import { downloadJson } from '../utils/helpers';
 import {
   pullDataFromGitHub,
@@ -40,12 +40,14 @@ interface GitHubPublishModalProps {
   open: boolean;
   schedule: ScheduleData;
   songData: SongData;
+  gifts: GiftsData;
   baselineSchedule: ScheduleData;
   baselineSongs: SongData;
   scheduleDirty: boolean;
   songsDirty: boolean;
-  onPulledRemote: (schedule: ScheduleData, songs: SongData) => void;
-  onPublishedSuccess: (schedule: ScheduleData, songs: SongData) => void;
+  giftsDirty: boolean;
+  onPulledRemote: (schedule: ScheduleData, songs: SongData, gifts: GiftsData | null) => void;
+  onPublishedSuccess: (schedule: ScheduleData, songs: SongData, gifts: GiftsData) => void;
   onClose: () => void;
   onToast: (msg: string) => void;
 }
@@ -54,10 +56,12 @@ export function GitHubPublishModal({
   open,
   schedule,
   songData,
+  gifts,
   baselineSchedule,
   baselineSongs,
   scheduleDirty,
   songsDirty,
+  giftsDirty,
   onPulledRemote,
   onPublishedSuccess,
   onClose,
@@ -71,7 +75,7 @@ export function GitHubPublishModal({
   const [pushResult, setPushResult] = useState<AtomicPushResult | null>(null);
 
   const songDelta = songData.songs.length - baselineSongs.songs.length;
-  const hasChanges = scheduleDirty || songsDirty;
+  const hasChanges = scheduleDirty || songsDirty || giftsDirty;
 
   useEffect(() => {
     if (!open) return;
@@ -83,10 +87,11 @@ export function GitHubPublishModal({
       const deltaText = songDelta > 0 ? `+${songDelta}` : songDelta < 0 ? `${songDelta}` : '调整';
       parts.push(`更新歌单(${songData.songs.length}首, ${deltaText})`);
     }
+    if (giftsDirty) parts.push('更新航海回馈');
     setCommitMessage(
-      parts.length > 0 ? `chore: ${parts.join(' & ')}` : 'chore: sync schedule & songs'
+      parts.length > 0 ? `chore: ${parts.join(' & ')}` : 'chore: sync homepage data'
     );
-  }, [open, scheduleDirty, songsDirty, schedule.range, songData.songs.length, songDelta]);
+  }, [open, scheduleDirty, songsDirty, giftsDirty, schedule.range, songData.songs.length, songDelta]);
 
   if (!open) return null;
 
@@ -108,7 +113,7 @@ export function GitHubPublishModal({
     setPushResult(null);
     try {
       const res = await pullDataFromGitHub(cfg);
-      onPulledRemote(res.schedule, res.songs);
+      onPulledRemote(res.schedule, res.songs, res.gifts);
       onToast(`已从 GitHub 同步最新数据（${res.commitSha.slice(0, 7)}）✨`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '拉取失败');
@@ -135,10 +140,16 @@ export function GitHubPublishModal({
           content: JSON.stringify(songData, null, 2) + '\n',
         });
       }
+      if (giftsDirty || !hasChanges) {
+        files.push({
+          path: 'data/gifts.json',
+          content: JSON.stringify(gifts, null, 2) + '\n',
+        });
+      }
 
       const res = await pushDataAtomicToGitHub(cfg, files, commitMessage);
       setPushResult(res);
-      onPublishedSuccess(schedule, songData);
+      onPublishedSuccess(schedule, songData, gifts);
       onToast('已推送到 GitHub，Pages CI/CD 正在自动构建发布 🚀');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : '发布失败');
@@ -149,8 +160,9 @@ export function GitHubPublishModal({
 
   const handleDownloadBothJson = () => {
     downloadJson(schedule, 'schedule.json');
-    setTimeout(() => downloadJson(songData, 'songs.json'), 260);
-    onToast('已下载 schedule.json 和 songs.json，可手动提交到仓库 data/ 目录');
+    setTimeout(() => downloadJson(songData, 'songs.json'), 240);
+    setTimeout(() => downloadJson(gifts, 'gifts.json'), 480);
+    onToast('已下载 schedule.json、songs.json 和 gifts.json，可手动提交到仓库 data/ 目录');
   };
 
   return (
@@ -254,6 +266,15 @@ export function GitHubPublishModal({
                 {songsDirty
                   ? `已修改（${songDelta > 0 ? `+${songDelta}` : songDelta} 首）`
                   : '无变更'}
+              </span>
+            </div>
+            <div className="diff-row">
+              <span>
+                <code>data/gifts.json</code>（{gifts.showcase.length} 展示 / {gifts.tiers.length}{' '}
+                档位）
+              </span>
+              <span className={`tag-pill ${giftsDirty ? 'tag-rose' : 'tag-mint'}`}>
+                {giftsDirty ? '已修改' : '无变更'}
               </span>
             </div>
             {baselineSchedule.range !== schedule.range && (

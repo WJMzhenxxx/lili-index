@@ -1,4 +1,4 @@
-import type { ScheduleData, SongData } from '../types';
+import type { GiftsData, ScheduleData, SongData } from '../types';
 
 export interface GitHubConfig {
   owner: string;
@@ -10,6 +10,7 @@ export interface GitHubConfig {
 export interface RemoteSyncResult {
   schedule: ScheduleData;
   songs: SongData;
+  gifts: GiftsData | null;
   commitSha: string;
 }
 
@@ -95,9 +96,22 @@ export async function pullDataFromGitHub(cfg: GitHubConfig): Promise<RemoteSyncR
     return JSON.parse(decodeBase64Utf8(fileRes.content)) as T;
   };
 
-  const [schedule, songs] = await Promise.all([
+  const fetchOptionalJsonFile = async <T>(filePath: string): Promise<T | null> => {
+    const res = await fetch(
+      `${API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${filePath}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`,
+      { headers, cache: 'no-store' }
+    );
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
+    const fileRes = (await res.json()) as { content?: string };
+    if (!fileRes.content) return null;
+    return JSON.parse(decodeBase64Utf8(fileRes.content)) as T;
+  };
+
+  const [schedule, songs, gifts] = await Promise.all([
     fetchJsonFile<ScheduleData>('data/schedule.json'),
     fetchJsonFile<SongData>('data/songs.json'),
+    fetchOptionalJsonFile<GiftsData>('data/gifts.json'),
   ]);
 
   if (!schedule || !Array.isArray(schedule.days) || schedule.days.length !== 7) {
@@ -110,6 +124,8 @@ export async function pullDataFromGitHub(cfg: GitHubConfig): Promise<RemoteSyncR
   return {
     schedule,
     songs,
+    gifts:
+      gifts && Array.isArray(gifts.showcase) && Array.isArray(gifts.tiers) ? gifts : null,
     commitSha: refData.object.sha,
   };
 }

@@ -2,8 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { preloadAssets } from '../assetsMap';
 import { ScheduleExportModal } from '../components/ScheduleExportModal';
 import { SongExportModal } from '../components/SongExportModal';
-import type { ScheduleData, ScheduleDay, SongData, SongItem } from '../types';
+import type {
+  GiftsData,
+  GiftShowcaseItem,
+  GiftTierItem,
+  ScheduleData,
+  ScheduleDay,
+  SongData,
+  SongItem,
+} from '../types';
 import { downloadJson, filterSongs } from '../utils/helpers';
+import { GiftsEditPanel, GiftShowcaseModal, GiftTierModal } from './GiftsEditor';
 import { GitHubPublishModal } from './GitHubPublishModal';
 import { DayEditModal, ScheduleEditPanel } from './ScheduleEditor';
 import {
@@ -17,6 +26,7 @@ import type { AdminEditionResult, UseAdminEditionParams } from './types';
 const DRAFT_KEYS = {
   schedule: 'menes_private_draft_schedule_v2',
   songs: 'menes_private_draft_songs_v2',
+  gifts: 'menes_private_draft_gifts_v2',
 };
 
 function loadDraft<T>(key: string, fallback: T, validate: (v: unknown) => boolean): T {
@@ -35,6 +45,7 @@ function loadDraft<T>(key: string, fallback: T, validate: (v: unknown) => boolea
 export function useAdminEdition({
   initialSchedule,
   initialSongs,
+  initialGifts,
   activeCategory,
   starOnly,
   searchQuery,
@@ -46,6 +57,9 @@ export function useAdminEdition({
   );
   const [baselineSongs, setBaselineSongs] = useState<SongData>(() =>
     structuredClone(initialSongs)
+  );
+  const [baselineGifts, setBaselineGifts] = useState<GiftsData>(() =>
+    structuredClone(initialGifts)
   );
 
   const [schedule, setSchedule] = useState<ScheduleData>(() =>
@@ -72,6 +86,18 @@ export function useAdminEdition({
     )
   );
 
+  const [gifts, setGifts] = useState<GiftsData>(() =>
+    loadDraft(
+      DRAFT_KEYS.gifts,
+      initialGifts,
+      (v) =>
+        Boolean(v) &&
+        typeof v === 'object' &&
+        Array.isArray((v as GiftsData).showcase) &&
+        Array.isArray((v as GiftsData).tiers)
+    )
+  );
+
   const [isEditingSchedule, setIsEditingSchedule] = useState(false);
   const [editingDayIdx, setEditingDayIdx] = useState<number | null>(null);
 
@@ -80,12 +106,19 @@ export function useAdminEdition({
   const [editingSong, setEditingSong] = useState<SongItem | null>(null);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
   const [catModalOpen, setCatModalOpen] = useState(false);
+
+  const [isEditingGifts, setIsEditingGifts] = useState(false);
+  const [showcaseModalOpen, setShowcaseModalOpen] = useState(false);
+  const [editingShowcase, setEditingShowcase] = useState<GiftShowcaseItem | null>(null);
+  const [tierModalOpen, setTierModalOpen] = useState(false);
+  const [editingTier, setEditingTier] = useState<GiftTierItem | null>(null);
+
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [scheduleExportOpen, setScheduleExportOpen] = useState(false);
   const [songExportOpen, setSongExportOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const pendingImportRef = useRef<'schedule' | 'songs' | null>(null);
+  const pendingImportRef = useRef<'schedule' | 'songs' | 'gifts' | null>(null);
 
   useEffect(() => {
     void preloadAssets();
@@ -113,6 +146,14 @@ export function useAdminEdition({
     }
   }, [songData]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(DRAFT_KEYS.gifts, JSON.stringify(gifts));
+    } catch {
+      // ignore
+    }
+  }, [gifts]);
+
   const scheduleDirty = useMemo(
     () => JSON.stringify(schedule) !== JSON.stringify(baselineSchedule),
     [schedule, baselineSchedule]
@@ -123,7 +164,12 @@ export function useAdminEdition({
     [songData, baselineSongs]
   );
 
-  const hasDirty = scheduleDirty || songsDirty;
+  const giftsDirty = useMemo(
+    () => JSON.stringify(gifts) !== JSON.stringify(baselineGifts),
+    [gifts, baselineGifts]
+  );
+
+  const hasDirty = scheduleDirty || songsDirty || giftsDirty;
 
   // Schedule handlers
   const handleChangeMeta = (patch: Partial<ScheduleData>) => {
@@ -336,8 +382,93 @@ export function useAdminEdition({
     onToast(`已恢复仓库版歌单（${baselineSongs.songs.length} 首）🐾`);
   };
 
+  // Gifts handlers
+  const handleChangeGiftsMeta = (patch: Partial<GiftsData>) => {
+    setGifts((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleSaveShowcase = (item: GiftShowcaseItem) => {
+    setGifts((prev) => {
+      const exists = prev.showcase.some((g) => g.id === item.id);
+      return {
+        ...prev,
+        showcase: exists
+          ? prev.showcase.map((g) => (g.id === item.id ? item : g))
+          : [...prev.showcase, item],
+      };
+    });
+    setShowcaseModalOpen(false);
+    setEditingShowcase(null);
+    onToast(`已保存展示礼物「${item.pill}」✨`);
+  };
+
+  const handleDeleteShowcase = (item: GiftShowcaseItem) => {
+    if (gifts.showcase.length <= 1) {
+      onToast('至少保留 1 个展示礼物哦～');
+      return;
+    }
+    setGifts((prev) => ({
+      ...prev,
+      showcase: prev.showcase.filter((g) => g.id !== item.id),
+    }));
+    onToast(`已移除「${item.pill}」`);
+  };
+
+  const handleMoveShowcase = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= gifts.showcase.length) return;
+    setGifts((prev) => {
+      const list = [...prev.showcase];
+      [list[index], list[target]] = [list[target], list[index]];
+      return { ...prev, showcase: list };
+    });
+  };
+
+  const handleSaveTier = (tier: GiftTierItem) => {
+    setGifts((prev) => {
+      const exists = prev.tiers.some((t) => t.id === tier.id);
+      return {
+        ...prev,
+        tiers: exists
+          ? prev.tiers.map((t) => (t.id === tier.id ? tier : t))
+          : [...prev.tiers, tier],
+      };
+    });
+    setTierModalOpen(false);
+    setEditingTier(null);
+    onToast(`已保存档位「${tier.title}」✨`);
+  };
+
+  const handleDeleteTier = (tier: GiftTierItem) => {
+    if (gifts.tiers.length <= 1) {
+      onToast('至少保留 1 个礼物档位哦～');
+      return;
+    }
+    setGifts((prev) => ({
+      ...prev,
+      tiers: prev.tiers.filter((t) => t.id !== tier.id),
+    }));
+    onToast(`已移除档位「${tier.title}」`);
+  };
+
+  const handleMoveTier = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= gifts.tiers.length) return;
+    setGifts((prev) => {
+      const list = [...prev.tiers];
+      [list[index], list[target]] = [list[target], list[index]];
+      return { ...prev, tiers: list };
+    });
+  };
+
+  const handleResetGifts = () => {
+    if (!confirm('确定要丢弃本地航海回馈草稿、恢复为当前仓库版本吗？')) return;
+    setGifts(structuredClone(baselineGifts));
+    onToast('已恢复仓库版航海回馈');
+  };
+
   // JSON Import
-  const triggerJsonImport = (target: 'schedule' | 'songs') => {
+  const triggerJsonImport = (target: 'schedule' | 'songs' | 'gifts') => {
     pendingImportRef.current = target;
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -367,6 +498,13 @@ export function useAdminEdition({
           setSongData(d);
           onResetCategoryFilter();
           onToast(`歌单 JSON 导入成功（共 ${d.songs.length} 首）✨`);
+        } else if (pendingImportRef.current === 'gifts') {
+          const g = parsed as GiftsData;
+          if (!g || !Array.isArray(g.showcase) || !Array.isArray(g.tiers)) {
+            throw new Error('航海回馈格式无效');
+          }
+          setGifts(g);
+          onToast('航海回馈 JSON 导入成功 ✨');
         }
       } catch {
         onToast('导入失败：JSON 文件格式不正确');
@@ -538,6 +676,131 @@ export function useAdminEdition({
     </>
   );
 
+  const giftsActionsSlot = (
+    <button
+      type="button"
+      className={`btn btn-soft${isEditingGifts ? ' active-toggle' : ''}`}
+      onClick={() => setIsEditingGifts((v) => !v)}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        {isEditingGifts ? (
+          <polyline points="20 6 9 17 4 12" />
+        ) : (
+          <>
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+          </>
+        )}
+      </svg>
+      {isEditingGifts ? '完成回馈编辑' : '编辑航海回馈'}
+    </button>
+  );
+
+  const giftsPanelSlot = isEditingGifts ? (
+    <GiftsEditPanel
+      gifts={gifts}
+      onChangeMeta={handleChangeGiftsMeta}
+      onAddShowcase={() => {
+        setEditingShowcase(null);
+        setShowcaseModalOpen(true);
+      }}
+      onAddTier={() => {
+        setEditingTier(null);
+        setTierModalOpen(true);
+      }}
+      onExportJson={() => {
+        downloadJson(gifts, 'gifts.json');
+        onToast('已导出航海回馈 JSON');
+      }}
+      onImportJson={() => triggerJsonImport('gifts')}
+      onReset={handleResetGifts}
+    />
+  ) : null;
+
+  const renderGiftShowcaseActions = (item: GiftShowcaseItem, idx: number) => (
+    <>
+      <button
+        type="button"
+        className="icon-btn"
+        title="左移"
+        disabled={idx === 0}
+        onClick={() => handleMoveShowcase(idx, -1)}
+      >
+        ←
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        title="右移"
+        disabled={idx === gifts.showcase.length - 1}
+        onClick={() => handleMoveShowcase(idx, 1)}
+      >
+        →
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        title="编辑展示礼物"
+        onClick={() => {
+          setEditingShowcase(item);
+          setShowcaseModalOpen(true);
+        }}
+      >
+        ✎
+      </button>
+      <button
+        type="button"
+        className="icon-btn del"
+        title="删除"
+        onClick={() => handleDeleteShowcase(item)}
+      >
+        ✕
+      </button>
+    </>
+  );
+
+  const renderGiftTierActions = (tier: GiftTierItem, idx: number) => (
+    <>
+      <button
+        type="button"
+        className="icon-btn"
+        title="上移"
+        disabled={idx === 0}
+        onClick={() => handleMoveTier(idx, -1)}
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        title="下移"
+        disabled={idx === gifts.tiers.length - 1}
+        onClick={() => handleMoveTier(idx, 1)}
+      >
+        ↓
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        title="编辑档位"
+        onClick={() => {
+          setEditingTier(tier);
+          setTierModalOpen(true);
+        }}
+      >
+        ✎
+      </button>
+      <button
+        type="button"
+        className="icon-btn del"
+        title="删除档位"
+        onClick={() => handleDeleteTier(tier)}
+      >
+        ✕
+      </button>
+    </>
+  );
+
   const modals = (
     <>
       <input
@@ -591,23 +854,52 @@ export function useAdminEdition({
         open={publishModalOpen}
         schedule={schedule}
         songData={songData}
+        gifts={gifts}
         baselineSchedule={baselineSchedule}
         baselineSongs={baselineSongs}
         scheduleDirty={scheduleDirty}
         songsDirty={songsDirty}
-        onPulledRemote={(nextSchedule, nextSongs) => {
+        giftsDirty={giftsDirty}
+        onPulledRemote={(nextSchedule, nextSongs, nextGifts) => {
           setSchedule(nextSchedule);
           setSongData(nextSongs);
           setBaselineSchedule(structuredClone(nextSchedule));
           setBaselineSongs(structuredClone(nextSongs));
+          if (nextGifts) {
+            setGifts(nextGifts);
+            setBaselineGifts(structuredClone(nextGifts));
+          }
           onResetCategoryFilter();
         }}
-        onPublishedSuccess={(publishedSchedule, publishedSongs) => {
+        onPublishedSuccess={(publishedSchedule, publishedSongs, publishedGifts) => {
           setBaselineSchedule(structuredClone(publishedSchedule));
           setBaselineSongs(structuredClone(publishedSongs));
+          setBaselineGifts(structuredClone(publishedGifts));
         }}
         onClose={() => setPublishModalOpen(false)}
         onToast={onToast}
+      />
+
+      <GiftShowcaseModal
+        open={showcaseModalOpen}
+        editingItem={editingShowcase}
+        onClose={() => {
+          setShowcaseModalOpen(false);
+          setEditingShowcase(null);
+        }}
+        onSave={handleSaveShowcase}
+        onToast={onToast}
+      />
+
+      <GiftTierModal
+        open={tierModalOpen}
+        editingTier={editingTier}
+        defaultNum={String(gifts.tiers.length + 1).padStart(2, '0')}
+        onClose={() => {
+          setTierModalOpen(false);
+          setEditingTier(null);
+        }}
+        onSave={handleSaveTier}
       />
 
       <ScheduleExportModal
@@ -630,6 +922,7 @@ export function useAdminEdition({
   return {
     schedule,
     songData,
+    gifts,
     canEditSchedule: true,
     isEditingSchedule,
     onDayClick: (idx) => setEditingDayIdx(idx),
@@ -638,12 +931,26 @@ export function useAdminEdition({
       setEditingSong(song);
       setSongModalOpen(true);
     },
+    canEditGifts: true,
+    isEditingGifts,
+    onEditGiftShowcase: (item) => {
+      setEditingShowcase(item);
+      setShowcaseModalOpen(true);
+    },
+    onEditGiftTier: (tier) => {
+      setEditingTier(tier);
+      setTierModalOpen(true);
+    },
     navSlot,
     scheduleActionsSlot,
     schedulePanelSlot,
     songActionsSlot,
     songToolbarSlot,
     renderSongItemActions,
+    giftsActionsSlot,
+    giftsPanelSlot,
+    renderGiftShowcaseActions,
+    renderGiftTierActions,
     modals,
   };
 }

@@ -11,7 +11,8 @@
 ├── .github/workflows/deploy.yml  # 推送后自动构建 dist/public 并发布 GitHub Pages
 ├── data/
 │   ├── schedule.json             # 直播周表数据
-│   └── songs.json                # 歌单数据（247 首）
+│   ├── songs.json                # 歌单数据（247 首）
+│   └── gifts.json                # 航海回馈配置（展示礼物与清单档位）
 ├── src/
 │   ├── assets/                   # 内置 WebP 人设与 Q 版素材
 │   ├── components/               # 公共展示组件 & Canvas 导出器
