@@ -1,0 +1,86 @@
+{
+  "title": "蔷薇甜品屋 · 本周营业表",
+  "range": "2026.12.14 — 12.20",
+  "timezone": "北京时间 UTC+8",
+  "notice": "具体开播变动以动态通知为准，欢迎下班来甜品店听狸狸唱歌 🐾",
+  "room": "MENES · 里莎织 LIVE SCHEDULE",
+  "days": [
+    {
+      "key": "MON",
+      "cn": "周一",
+      "date": "12/14",
+      "isRest": false,
+      "time": "20:00",
+      "tag": "歌回",
+      "tone": "rose",
+      "title": "甜甜的晚间点歌小歌回 ♪",
+      "note": "新收了好多甜歌，评论区和弹幕都可以点哦～"
+    },
+    {
+      "key": "TUE",
+      "cn": "周二",
+      "date": "12/15",
+      "isRest": false,
+      "time": "20:30",
+      "tag": "杂谈",
+      "tone": "amber",
+      "title": "甜品店打工日记 & 看剧闲聊",
+      "note": "分享最近写的脑洞小故事，顺便聊聊喜欢的演出"
+    },
+    {
+      "key": "WED",
+      "cn": "周三",
+      "date": "12/16",
+      "isRest": true,
+      "time": "",
+      "tag": "休息",
+      "tone": "rest",
+      "title": "小狐狸充电日",
+      "note": "甜品店休假，钻进被窝抱紧小狐狸玩偶补觉 zZ"
+    },
+    {
+      "key": "THU",
+      "cn": "周四",
+      "date": "12/17",
+      "isRest": false,
+      "time": "20:00",
+      "tag": "游戏",
+      "tone": "mint",
+      "title": "手和脑子各玩各的游戏夜",
+      "note": "轻松休闲向，太难的关卡可能会哇哇叫（"
+    },
+    {
+      "key": "FRI",
+      "cn": "周五",
+      "date": "12/18",
+      "isRest": false,
+      "time": "20:30",
+      "tag": "歌回",
+      "tone": "rose",
+      "title": "青春痛文学专场 · 深夜电台",
+      "note": "雨爱 / 飞鸟和蝉 / 晴天，一起温柔度过周五夜晚"
+    },
+    {
+      "key": "SAT",
+      "cn": "周六",
+      "date": "12/19",
+      "isRest": false,
+      "time": "19:30",
+      "tag": "特别企划",
+      "tone": "special",
+      "title": "周末盲盒点歌 & 舰长回馈",
+      "note": "全歌单随机抽歌挑战！感谢每一次停靠与同行"
+    },
+    {
+      "key": "SUN",
+      "cn": "周日",
+      "date": "12/20",
+      "isRest": true,
+      "time": "",
+      "tag": "休息",
+      "tone": "rest",
+      "title": "大尾巴梳理日",
+      "note": "整理下周新歌单，晚上早点睡觉哦～"
+    }
+  ]
+}

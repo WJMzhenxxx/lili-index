@@ -1,0 +1,29 @@
+{
+  "name": "menes-vtuber-homepage",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "vite --mode private",
+    "dev:public": "vite --mode public",
+    "build": "pnpm build:public && pnpm build:private",
+    "build:public": "tsc --noEmit && vite build --mode public",
+    "build:private": "tsc --noEmit && vite build --mode private",
+    "preview:public": "vite preview --outDir dist/public",
+    "preview:private": "vite preview --outDir dist/private"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vite-plugin-singlefile": "^2.1.0"
+  }
+}
