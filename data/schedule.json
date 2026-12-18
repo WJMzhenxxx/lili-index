@@ -9,12 +9,12 @@
       "key": "MON",
       "cn": "周一",
       "date": "12/14",
-      "isRest": false,
-      "time": "20:00",
-      "tag": "歌回",
-      "tone": "rose",
-      "title": "甜甜的晚间点歌小歌回 ♪",
-      "note": "新收了好多甜歌，评论区和弹幕都可以点哦～"
+      "isRest": true,
+      "time": "",
+      "tag": "休息",
+      "tone": "rest",
+      "title": "测试更新",
+      "note": "Hello World"
     },
     {
       "key": "TUE",
