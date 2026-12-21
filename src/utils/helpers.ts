@@ -1,4 +1,59 @@
-import type { SongData, SongItem } from '../types';
+import type { ScheduleData, SongData, SongItem } from '../types';
+
+export function getLocalDateKey(now = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatWeekRange(mon: Date, sun: Date): string {
+  const y1 = mon.getFullYear();
+  const m1 = String(mon.getMonth() + 1).padStart(2, '0');
+  const d1 = String(mon.getDate()).padStart(2, '0');
+  const y2 = sun.getFullYear();
+  const m2 = String(sun.getMonth() + 1).padStart(2, '0');
+  const d2 = String(sun.getDate()).padStart(2, '0');
+  return y1 === y2 ? `${y1}.${m1}.${d1} — ${m2}.${d2}` : `${y1}.${m1}.${d1} — ${y2}.${m2}.${d2}`;
+}
+
+export function getCurrentWeekDates(now = new Date()): {
+  range: string;
+  dayDates: string[];
+} {
+  const dayOfWeek = now.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+
+  const dayDates: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    dayDates.push(`${mm}/${dd}`);
+  }
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  return {
+    range: formatWeekRange(monday, sunday),
+    dayDates,
+  };
+}
+
+export function resolveScheduleForDisplay(
+  schedule: ScheduleData,
+  now = new Date()
+): ScheduleData {
+  if (schedule.autoDates === false) return schedule;
+  const { range, dayDates } = getCurrentWeekDates(now);
+  return {
+    ...schedule,
+    range,
+    days: schedule.days.map((day, idx) => ({
+      ...day,
+      date: dayDates[idx] ?? day.date,
+    })),
+  };
+}
 
 export function getTodayMonthDayCandidates(): string[] {
   const now = new Date();

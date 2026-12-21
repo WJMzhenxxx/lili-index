@@ -4,6 +4,7 @@ import type { ScheduleData, ScheduleDay, ScheduleTone } from '../types';
 interface ScheduleEditPanelProps {
   schedule: ScheduleData;
   onChangeMeta: (patch: Partial<ScheduleData>) => void;
+  onToggleAutoDates: (autoDates: boolean) => void;
   onShiftDates: (days: number) => void;
   onExportJson: () => void;
   onImportJson: () => void;
@@ -13,13 +14,37 @@ interface ScheduleEditPanelProps {
 export function ScheduleEditPanel({
   schedule,
   onChangeMeta,
+  onToggleAutoDates,
   onShiftDates,
   onExportJson,
   onImportJson,
   onReset,
 }: ScheduleEditPanelProps) {
+  const autoDates = schedule.autoDates !== false;
+
   return (
     <div className="schedule-edit-panel">
+      <div className="toggle-switch-row" style={{ marginBottom: 14 }}>
+        <div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--ink)' }}>
+            自动跟随当前自然周日期（周一至周日）
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+            {autoDates
+              ? '已开启：页面与导出图会自动更新为本周日期，无需每周手动改日期'
+              : '已关闭（手动指定日期）：可自由填写日期范围或提前制作下周周表'}
+          </div>
+        </div>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={autoDates}
+            onChange={(e) => onToggleAutoDates(e.target.checked)}
+          />
+          <span className="slider" />
+        </label>
+      </div>
+
       <div className="edit-panel-grid">
         <div className="field-group">
           <label>周表主标题</label>
@@ -32,13 +57,13 @@ export function ScheduleEditPanel({
           />
         </div>
         <div className="field-group">
-          <label>日期范围</label>
+          <label>日期范围{autoDates ? '（自动）' : '（手动）'}</label>
           <input
             className="input"
             type="text"
             value={schedule.range}
-            onChange={(e) => onChangeMeta({ range: e.target.value })}
-            placeholder="例如：2026.12.14 — 12.20"
+            onChange={(e) => onChangeMeta({ range: e.target.value, autoDates: false })}
+            placeholder="例如：2026.12.21 — 12.27"
           />
         </div>
         <div className="field-group">

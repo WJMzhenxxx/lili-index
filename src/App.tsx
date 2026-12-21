@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAdminEdition } from '@admin';
 import initialGiftsJson from '../data/gifts.json';
 import initialScheduleJson from '../data/schedule.json';
@@ -10,7 +10,7 @@ import { SongListSection } from './components/SongListSection';
 import { ToastHost, type ToastMessage } from './components/ToastHost';
 import { TopNav } from './components/TopNav';
 import type { GiftsData, ScheduleData, SongData, SongItem } from './types';
-import { filterSongs } from './utils/helpers';
+import { filterSongs, getLocalDateKey, resolveScheduleForDisplay } from './utils/helpers';
 
 const INITIAL_SCHEDULE = initialScheduleJson as ScheduleData;
 const INITIAL_SONGS = initialSongsJson as SongData;
@@ -22,6 +22,19 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [randomSong, setRandomSong] = useState<SongItem | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateKey());
+
+  useEffect(() => {
+    const syncToday = () => setTodayKey(getLocalDateKey());
+    const timer = window.setInterval(syncToday, 60_000);
+    window.addEventListener('focus', syncToday);
+    document.addEventListener('visibilitychange', syncToday);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncToday);
+      document.removeEventListener('visibilitychange', syncToday);
+    };
+  }, []);
 
   const pushToast = useCallback((text: string) => {
     const id = Date.now() + Math.random();
@@ -45,6 +58,11 @@ export function App() {
     onResetCategoryFilter: resetCategoryFilter,
     onToast: pushToast,
   });
+
+  const displaySchedule = useMemo(
+    () => resolveScheduleForDisplay(admin.schedule),
+    [admin.schedule, todayKey]
+  );
 
   const filteredSongs = useMemo(
     () => filterSongs(admin.songData, activeCategory, starOnly, searchQuery),
@@ -92,7 +110,7 @@ export function App() {
         <ProfileSection />
 
         <ScheduleSection
-          schedule={admin.schedule}
+          schedule={displaySchedule}
           canEdit={admin.canEditSchedule}
           isEditing={admin.isEditingSchedule}
           onDayClick={admin.onDayClick}

@@ -27,6 +27,23 @@ export function ProfileSection() {
             <span className="standing-dot" />
             <span>甜品店打工女仆 · 见习直播员</span>
           </div>
+          <a
+            className="btn btn-bilibili standing-bili-btn"
+            href="https://space.bilibili.com/3707015383747214"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="前往里莎织的哔哩哔哩个人空间"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M8.5 4.5 11 7M15.5 4.5 13 7" />
+              <rect x="3.5" y="7" width="17" height="12.5" rx="3.5" />
+              <path d="M9 12.2v1.8M15 12.2v1.8" />
+            </svg>
+            <span>Bilibili 个人主页</span>
+            <svg className="ext-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M9 7h8v8" />
+            </svg>
+          </a>
         </div>
 
         <div className="profile-right">

@@ -11,7 +11,12 @@ import type {
   SongData,
   SongItem,
 } from '../types';
-import { downloadJson, filterSongs } from '../utils/helpers';
+import {
+  downloadJson,
+  filterSongs,
+  formatWeekRange,
+  resolveScheduleForDisplay,
+} from '../utils/helpers';
 import { GiftsEditPanel, GiftShowcaseModal, GiftTierModal } from './GiftsEditor';
 import { GitHubPublishModal } from './GitHubPublishModal';
 import { DayEditModal, ScheduleEditPanel } from './ScheduleEditor';
@@ -154,6 +159,8 @@ export function useAdminEdition({
     }
   }, [gifts]);
 
+  const displaySchedule = useMemo(() => resolveScheduleForDisplay(schedule), [schedule]);
+
   const scheduleDirty = useMemo(
     () => JSON.stringify(schedule) !== JSON.stringify(baselineSchedule),
     [schedule, baselineSchedule]
@@ -173,15 +180,38 @@ export function useAdminEdition({
 
   // Schedule handlers
   const handleChangeMeta = (patch: Partial<ScheduleData>) => {
-    setSchedule((prev) => ({ ...prev, ...patch }));
+    setSchedule((prev) => {
+      if (patch.autoDates === false && prev.autoDates !== false) {
+        const resolved = resolveScheduleForDisplay(prev);
+        return { ...resolved, ...patch, autoDates: false };
+      }
+      return { ...prev, ...patch };
+    });
+  };
+
+  const handleToggleAutoDates = (autoDates: boolean) => {
+    setSchedule((prev) => {
+      if (autoDates) {
+        const resolved = resolveScheduleForDisplay({ ...prev, autoDates: true });
+        return { ...resolved, autoDates: true };
+      }
+      const resolved = resolveScheduleForDisplay(prev);
+      return { ...resolved, autoDates: false };
+    });
+    onToast(autoDates ? '已开启自动跟随本周日期 ✨' : '已切换为手动指定日期模式');
   };
 
   const handleSaveDay = (updated: ScheduleDay) => {
     if (editingDayIdx === null) return;
     setSchedule((prev) => {
-      const days = [...prev.days];
+      const resolved = resolveScheduleForDisplay(prev);
+      const originalDisplayedDate = resolved.days[editingDayIdx]?.date;
+      const dateManuallyChanged =
+        prev.autoDates !== false && updated.date.trim() !== (originalDisplayedDate || '').trim();
+      const base = dateManuallyChanged ? { ...resolved, autoDates: false } : prev;
+      const days = [...base.days];
       days[editingDayIdx] = updated;
-      return { ...prev, days };
+      return { ...base, days };
     });
     setEditingDayIdx(null);
     onToast(`已更新 ${updated.cn} 日程 🐾`);
@@ -189,15 +219,23 @@ export function useAdminEdition({
 
   const handleShiftDates = (deltaDays: number) => {
     setSchedule((prev) => {
-      const yearMatch = (prev.range || '').match(/(\d{4})/);
+      const base = resolveScheduleForDisplay(prev);
+      const yearMatch = (base.range || '').match(/(\d{4})/);
       const baseYear = yearMatch ? parseInt(yearMatch[1], 10) : new Date().getFullYear();
       let firstNew: Date | null = null;
       let lastNew: Date | null = null;
+      let prevMonth = -1;
+      let currentYear = baseYear;
 
-      const days = prev.days.map((day, idx) => {
+      const days = base.days.map((day, idx) => {
         const m = (day.date || '').match(/(\d{1,2})[./-](\d{1,2})/);
         if (!m) return day;
-        const dt = new Date(baseYear, parseInt(m[1], 10) - 1, parseInt(m[2], 10));
+        const month = parseInt(m[1], 10);
+        if (prevMonth !== -1 && month < prevMonth) {
+          currentYear += 1;
+        }
+        prevMonth = month;
+        const dt = new Date(currentYear, month - 1, parseInt(m[2], 10));
         dt.setDate(dt.getDate() + deltaDays);
         const mm = String(dt.getMonth() + 1).padStart(2, '0');
         const dd = String(dt.getDate()).padStart(2, '0');
@@ -206,19 +244,11 @@ export function useAdminEdition({
         return { ...day, date: `${mm}/${dd}` };
       });
 
-      let range = prev.range;
-      if (firstNew && lastNew) {
-        const f = firstNew as Date;
-        const l = lastNew as Date;
-        range = `${f.getFullYear()}.${String(f.getMonth() + 1).padStart(2, '0')}.${String(
-          f.getDate()
-        ).padStart(2, '0')} — ${String(l.getMonth() + 1).padStart(2, '0')}.${String(
-          l.getDate()
-        ).padStart(2, '0')}`;
-      }
-      return { ...prev, range, days };
+      const range =
+        firstNew && lastNew ? formatWeekRange(firstNew, lastNew) : base.range;
+      return { ...base, autoDates: false, range, days };
     });
-    onToast('已顺延至下一周日期 ✨');
+    onToast('已顺延至下一周日期（已切换为手动日期）✨');
   };
 
   const handleResetSchedule = () => {
@@ -577,13 +607,14 @@ export function useAdminEdition({
 
   const schedulePanelSlot = isEditingSchedule ? (
     <ScheduleEditPanel
-      schedule={schedule}
+      schedule={displaySchedule}
       onChangeMeta={handleChangeMeta}
+      onToggleAutoDates={handleToggleAutoDates}
       onShiftDates={handleShiftDates}
       onExportJson={() => {
         downloadJson(
-          schedule,
-          `schedule_${(schedule.range || 'week').replace(/[^\d.-]/g, '')}.json`
+          displaySchedule,
+          `schedule_${(displaySchedule.range || 'week').replace(/[^\d.-]/g, '')}.json`
         );
         onToast('已导出周表 JSON');
       }}
@@ -812,7 +843,7 @@ export function useAdminEdition({
       />
 
       <DayEditModal
-        day={editingDayIdx !== null ? schedule.days[editingDayIdx] : null}
+        day={editingDayIdx !== null ? displaySchedule.days[editingDayIdx] : null}
         onClose={() => setEditingDayIdx(null)}
         onSave={handleSaveDay}
       />
@@ -852,7 +883,7 @@ export function useAdminEdition({
 
       <GitHubPublishModal
         open={publishModalOpen}
-        schedule={schedule}
+        schedule={displaySchedule}
         songData={songData}
         gifts={gifts}
         baselineSchedule={baselineSchedule}
@@ -872,6 +903,7 @@ export function useAdminEdition({
           onResetCategoryFilter();
         }}
         onPublishedSuccess={(publishedSchedule, publishedSongs, publishedGifts) => {
+          setSchedule(structuredClone(publishedSchedule));
           setBaselineSchedule(structuredClone(publishedSchedule));
           setBaselineSongs(structuredClone(publishedSongs));
           setBaselineGifts(structuredClone(publishedGifts));
@@ -904,7 +936,7 @@ export function useAdminEdition({
 
       <ScheduleExportModal
         open={scheduleExportOpen}
-        schedule={schedule}
+        schedule={displaySchedule}
         onClose={() => setScheduleExportOpen(false)}
         onToast={onToast}
       />

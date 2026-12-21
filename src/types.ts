@@ -15,6 +15,7 @@ export interface ScheduleDay {
 export interface ScheduleData {
   title: string;
   range: string;
+  autoDates?: boolean;
   timezone: string;
   notice: string;
   room: string;
