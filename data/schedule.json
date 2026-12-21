@@ -1,6 +1,6 @@
 {
   "title": "蔷薇甜品屋 · 本周营业表",
-  "range": "2026.12.14 — 12.20",
+  "range": "2026.12.21 — 12.27",
   "timezone": "北京时间 UTC+8",
   "notice": "具体开播变动以动态通知为准，欢迎下班来甜品店听狸狸唱歌 🐾",
   "room": "MENES · 里莎织 LIVE SCHEDULE",
@@ -8,7 +8,7 @@
     {
       "key": "MON",
       "cn": "周一",
-      "date": "12/14",
+      "date": "12/21",
       "isRest": false,
       "time": "19:00",
       "tag": "歌回",
@@ -19,7 +19,7 @@
     {
       "key": "TUE",
       "cn": "周二",
-      "date": "12/15",
+      "date": "12/22",
       "isRest": false,
       "time": "19:00",
       "tag": "杂谈",
@@ -30,7 +30,7 @@
     {
       "key": "WED",
       "cn": "周三",
-      "date": "12/16",
+      "date": "12/23",
       "isRest": false,
       "time": "19:00",
       "tag": "杂谈",
@@ -41,7 +41,7 @@
     {
       "key": "THU",
       "cn": "周四",
-      "date": "12/17",
+      "date": "12/24",
       "isRest": false,
       "time": "19:00",
       "tag": "杂谈",
@@ -52,9 +52,9 @@
     {
       "key": "FRI",
       "cn": "周五",
-      "date": "12/18",
+      "date": "12/25",
       "isRest": false,
-      "time": "20:00",
+      "time": "19:00",
       "tag": "歌回",
       "tone": "rose",
       "title": "青春痛文学专场 · 深夜电台",
@@ -63,7 +63,7 @@
     {
       "key": "SAT",
       "cn": "周六",
-      "date": "12/19",
+      "date": "12/26",
       "isRest": false,
       "time": "19:00",
       "tag": "杂谈",
@@ -74,7 +74,7 @@
     {
       "key": "SUN",
       "cn": "周日",
-      "date": "12/20",
+      "date": "12/27",
       "isRest": false,
       "time": "19:00",
       "tag": "杂谈",
